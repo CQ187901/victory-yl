@@ -1,0 +1,36 @@
+2026-11-27T04:15:12.006707Z  INFO victory_gpu::tdr: GPU timeout detection (TdrLevel, TdrDelay, TdrDdiDelay) level=default delay=10 ddi_delay=10
+2026-11-27T04:15:12.006767Z  INFO victory_gpu::host: host wave lanes min=32 max=32
+2026-11-27T04:15:12.038629Z  INFO victory_gpu::host: host D3D12 device ready
+2026-11-27T04:15:12.038763Z  INFO victory_gpu::descriptor::host: host view heaps hold 1000000 views; view indices are clamped to the null slot at the end from the first shader on views=1000000 raw_twins=false
+1000 shaders in the cache, 45 s
+2000 shaders in the cache, 46 s
+3000 shaders in the cache, 47 s
+4000 shaders in the cache, 48 s
+5000 shaders in the cache, 49 s
+6000 shaders in the cache, 49 s
+7000 shaders in the cache, 50 s
+8000 shaders in the cache, 51 s
+9000 shaders in the cache, 52 s
+10000 shaders in the cache, 53 s
+11000 shaders in the cache, 54 s
+12000 shaders in the cache, 55 s
+13000 shaders in the cache, 56 s
+14000 shaders in the cache, 59 s
+15000 shaders in the cache, 60 s
+16000 shaders in the cache, 61 s
+17000 shaders in the cache, 63 s
+18000 shaders in the cache, 65 s
+19000 shaders in the cache, 67 s
+20000 shaders in the cache, 69 s
+21000 shaders in the cache, 70 s
+22000 shaders in the cache, 74 s
+23000 shaders in the cache, 100 s
+24000 shaders in the cache, 124 s
+25000 shaders in the cache, 125 s
+25782 shaders in the cache, 203 do not translate, 126 s
+    198  converter shader.dxil v1: GFX10 code at 0x0: a container without a vertex, pixel, compute or mesh program is not supported  (e.g. 4c5fc5c67358e92c)
+      1  converter shader.dxil v1: GFX10 code at 0x1d70: a descriptor read only as data is not supported  (e.g. 002e93a6cc2aa355)
+      1  converter shader.dxil v1: GFX10 code at 0x1e18: a descriptor read only as data is not supported  (e.g. 0e64f14fae060d04)
+      1  converter shader.dxil v1: GFX10 code at 0x1e48: a descriptor read only as data is not supported  (e.g. dbdbf36298727135)
+      1  converter shader.dxil v1: GFX10 code at 0x1e70: a descriptor read only as data is not supported  (e.g. 96ccb14ef981fd85)
+      1  converter shader.dxil v1: GFX10 code at 0x2070: a descriptor read only as data is not supported  (e.g. 07c93bfb77fecebb)

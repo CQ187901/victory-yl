@@ -1,0 +1,622 @@
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling windows-link v0.2.1
+   Compiling shlex v2.0.1
+   Compiling find-msvc-tools v0.1.15
+   Compiling serde_core v1.0.229
+   Compiling once_cell v1.21.4
+   Compiling thiserror v2.0.21
+   Compiling cfg-if v1.0.5
+   Compiling regex-syntax v0.8.12
+   Compiling log v0.4.35
+   Compiling serde v1.0.229
+   Compiling lazy_static v1.5.1
+   Compiling pin-project-lite v0.2.18
+   Compiling anyhow v1.0.104
+   Compiling winnow v1.0.5
+   Compiling smallvec v1.16.6
+   Compiling toml_writer v1.2.0+spec-1.1.0
+   Compiling arrayvec v0.7.8
+   Compiling constant_time_eq v0.4.2
+   Compiling cpufeatures v0.3.1
+   Compiling sharded-slab v0.1.7
+   Compiling windows-sys v0.61.2
+   Compiling windows-result v0.4.1
+   Compiling windows-strings v0.5.1
+   Compiling thread_local v1.1.10
+   Compiling windows-threading v0.2.1
+   Compiling memchr v2.8.3
+   Compiling zlib-rs v0.6.8
+   Compiling tracing-core v0.1.36
+   Compiling utf8parse v0.2.2
+   Compiling once_cell_polyfill v1.70.2
+   Compiling anstyle v1.0.14
+   Compiling victory-shader v0.1.0 (E:\victory-yl\crates\victory-shader)
+   Compiling is_terminal_polyfill v1.70.2
+   Compiling colorchoice v1.0.5
+   Compiling cc v1.11.3
+   Compiling toml_parser v1.1.6+spec-1.1.0
+   Compiling anstyle-parse v1.0.0
+   Compiling strsim v0.11.1
+   Compiling clap_lex v1.1.2
+   Compiling victory-formats v0.1.0 (E:\victory-yl\crates\victory-formats)
+   Compiling heck v0.5.0
+   Compiling opus-pure v0.2.4
+   Compiling tracing-log v0.2.0
+   Compiling object v0.41.0
+   Compiling regex-automata v0.4.19
+   Compiling blake3 v1.8.7
+   Compiling victory-game v0.1.0 (E:\victory-yl\crates\victory-game)
+   Compiling syn v2.0.119
+   Compiling syn v3.0.10
+   Compiling victory-gpu v0.1.0 (E:\victory-yl\crates\victory-gpu)
+   Compiling serde_spanned v1.1.3
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling toml v1.2.2+spec-1.1.0
+   Compiling matchers v0.2.0
+   Compiling thiserror-impl v2.0.21
+   Compiling serde_derive v1.0.229
+   Compiling clap_derive v4.6.9
+   Compiling nu-ansi-term v0.50.3
+   Compiling anstyle-wincon v3.0.11
+   Compiling anstyle-query v1.1.5
+   Compiling winapi-util v0.1.11
+   Compiling anstream v1.0.0
+   Compiling same-file v1.0.6
+   Compiling walkdir v2.5.1
+   Compiling windows-interface v0.59.3
+   Compiling windows-implement v0.60.2
+   Compiling tracing-attributes v0.1.31
+   Compiling clap_builder v4.6.7
+   Compiling victory-pe v0.1.0 (E:\victory-yl\crates\victory-pe)
+   Compiling windows-core v0.62.2
+   Compiling tracing v0.1.44
+   Compiling tracing-subscriber v0.3.23
+   Compiling windows-numerics v0.3.1
+   Compiling windows-collections v0.3.2
+   Compiling windows-future v0.3.2
+   Compiling windows v0.62.2
+   Compiling clap v4.6.9
+   Compiling victory-core v0.1.0 (E:\victory-yl\crates\victory-core)
+   Compiling victory-pipeline v0.1.0 (E:\victory-yl\crates\victory-pipeline)
+   Compiling victory-loader v0.1.0 (E:\victory-yl\crates\victory-loader)
+warning: unused import: `std::sync::atomic::Ordering::Relaxed`
+    --> crates\victory-gpu\src\host.rs:9261:13
+     |
+9261 |         use std::sync::atomic::Ordering::Relaxed;
+     |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `ts`
+    --> crates\victory-gpu\src\draw.rs:5390:9
+     |
+5390 |         ts: &mut TableSplit,
+     |         ^^ help: if this is intentional, prefix it with an underscore: `_ts`
+     |
+     = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `queue`
+   --> crates\victory-gpu\src\queue\behind.rs:563:14
+    |
+563 |         let (queue, count, lists, signals) = match self {
+    |              ^^^^^
+    |
+help: you might have meant to pattern match on the similarly named constant `QUEUE`
+    |
+563 -         let (queue, count, lists, signals) = match self {
+563 +         let (object::QUEUE, count, lists, signals) = match self {
+    |
+help: if this is intentional, prefix it with an underscore
+    |
+563 |         let (_queue, count, lists, signals) = match self {
+    |              +
+
+warning: variable does not need to be mutable
+    --> crates\victory-gpu\src\shadow.rs:4476:13
+     |
+4476 |         let mut spared = crate::knownwrites::spared(&pages, from, to);
+     |             ----^^^^^^
+     |             |
+     |             help: remove this `mut`
+     |
+     = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+    --> crates\victory-gpu\src\shadow.rs:4485:13
+     |
+4485 |         let mut stale: Vec<(usize, usize)> = Vec::new();
+     |             ----^^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: static `WAITS` is never used
+   --> crates\victory-gpu\src\copystep.rs:239:8
+    |
+239 | static WAITS: Mutex<Option<HashMap<(usize, String), (u64, u64)>>> = Mutex::new(None);
+    |        ^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `waited_for` is never used
+   --> crates\victory-gpu\src\copystep.rs:241:15
+    |
+241 | pub(crate) fn waited_for(why: usize, blame: Option<String>, at: std::time::Instant) {
+    |               ^^^^^^^^^^
+
+warning: constant `T_FAULTS` is never used
+   --> crates\victory-gpu\src\copystep.rs:281:18
+    |
+281 | pub(crate) const T_FAULTS: usize = 0;
+    |                  ^^^^^^^^
+
+warning: constant `T_GUARDS` is never used
+   --> crates\victory-gpu\src\copystep.rs:282:18
+    |
+282 | pub(crate) const T_GUARDS: usize = 1;
+    |                  ^^^^^^^^
+
+warning: constant `T_OTHER_LOCKS` is never used
+   --> crates\victory-gpu\src\copystep.rs:283:18
+    |
+283 | pub(crate) const T_OTHER_LOCKS: usize = 2;
+    |                  ^^^^^^^^^^^^^
+
+warning: constant `T_KINDS` is never used
+   --> crates\victory-gpu\src\copystep.rs:284:7
+    |
+284 | const T_KINDS: usize = 3;
+    |       ^^^^^^^
+
+warning: type alias `ThreadNs` is never used
+   --> crates\victory-gpu\src\copystep.rs:286:6
+    |
+286 | type ThreadNs = std::sync::Arc<[std::sync::atomic::AtomicU64; T_KINDS + 1]>;
+    |      ^^^^^^^^
+
+warning: static `THREADS` is never used
+   --> crates\victory-gpu\src\copystep.rs:287:8
+    |
+287 | static THREADS: Mutex<Vec<(u32, ThreadNs)>> = Mutex::new(Vec::new());
+    |        ^^^^^^^
+
+warning: function `thread_ns` is never used
+   --> crates\victory-gpu\src\copystep.rs:299:15
+    |
+299 | pub(crate) fn thread_ns(kind: usize, ns: u64) {
+    |               ^^^^^^^^^
+
+warning: constant `HELD_SLOTS` is never used
+   --> crates\victory-gpu\src\copystep.rs:343:7
+    |
+343 | const HELD_SLOTS: usize = 128;
+    |       ^^^^^^^^^^
+
+warning: static `HELD_AT` is never used
+   --> crates\victory-gpu\src\copystep.rs:344:8
+    |
+344 | static HELD_AT: [std::sync::atomic::AtomicPtr<std::panic::Location<'static>>; HELD_SLOTS] =
+    |        ^^^^^^^
+
+warning: static `HELD` is never used
+   --> crates\victory-gpu\src\copystep.rs:346:8
+    |
+346 | static HELD: [[std::sync::atomic::AtomicU64; 2]; HELD_SLOTS + 1] =
+    |        ^^^^
+
+warning: function `held_meter` is never used
+   --> crates\victory-gpu\src\copystep.rs:351:15
+    |
+351 | pub(crate) fn held_meter() -> bool {
+    |               ^^^^^^^^^^
+
+warning: function `guards_held` is never used
+   --> crates\victory-gpu\src\copystep.rs:356:15
+    |
+356 | pub(crate) fn guards_held(at: &'static std::panic::Location<'static>, ns: u64) {
+    |               ^^^^^^^^^^^
+
+warning: function `held_line` is never used
+   --> crates\victory-gpu\src\copystep.rs:373:4
+    |
+373 | fn held_line(frames: f64) {
+    |    ^^^^^^^^^
+
+warning: static `CALL_AT` is never used
+   --> crates\victory-gpu\src\copystep.rs:398:8
+    |
+398 | static CALL_AT: [std::sync::atomic::AtomicPtr<std::panic::Location<'static>>; HELD_SLOTS] =
+    |        ^^^^^^^
+
+warning: static `CALLS` is never used
+   --> crates\victory-gpu\src\copystep.rs:400:8
+    |
+400 | static CALLS: [[std::sync::atomic::AtomicU64; 2]; HELD_SLOTS + 1] =
+    |        ^^^^^
+
+warning: function `list_meter` is never used
+   --> crates\victory-gpu\src\copystep.rs:406:15
+    |
+406 | pub(crate) fn list_meter() -> bool {
+    |               ^^^^^^^^^^
+
+warning: static `CALLS_DUE` is never used
+   --> crates\victory-gpu\src\copystep.rs:424:8
+    |
+424 | static CALLS_DUE: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    |        ^^^^^^^^^
+
+warning: function `list_call` is never used
+   --> crates\victory-gpu\src\copystep.rs:426:15
+    |
+426 | pub(crate) fn list_call(at: &'static std::panic::Location<'static>, ns: u64) {
+    |               ^^^^^^^^^
+
+warning: constant `EI_PARTS` is never used
+   --> crates\victory-gpu\src\copystep.rs:489:7
+    |
+489 | const EI_PARTS: usize = 7;
+    |       ^^^^^^^^
+
+warning: static `EI` is never used
+   --> crates\victory-gpu\src\copystep.rs:490:8
+    |
+490 | static EI: [std::sync::atomic::AtomicU64; EI_PARTS + 1] = [const { std::sync::atomic::AtomicU64::new(0) }; EI_PARTS + 1];
+    |        ^^
+
+warning: struct `EiSplit` is never constructed
+   --> crates\victory-gpu\src\copystep.rs:492:19
+    |
+492 | pub(crate) struct EiSplit(Option<std::time::Instant>);
+    |                   ^^^^^^^
+
+warning: associated items `begin` and `part` are never used
+   --> crates\victory-gpu\src\copystep.rs:495:19
+    |
+494 | impl EiSplit {
+    | ------------ associated items in this implementation
+495 |     pub(crate) fn begin() -> Self {
+    |                   ^^^^^
+...
+502 |     pub(crate) fn part(&mut self, i: usize) {
+    |                   ^^^^
+
+warning: function `ei_line` is never used
+   --> crates\victory-gpu\src\copystep.rs:510:4
+    |
+510 | fn ei_line(frames: f64) {
+    |    ^^^^^^^
+
+warning: constant `FL_PARTS` is never used
+   --> crates\victory-gpu\src\copystep.rs:524:7
+    |
+524 | const FL_PARTS: usize = 7;
+    |       ^^^^^^^^
+
+warning: static `FL` is never used
+   --> crates\victory-gpu\src\copystep.rs:526:8
+    |
+526 | static FL: [std::sync::atomic::AtomicU64; FL_PARTS + 4] = [const { std::sync::atomic::AtomicU64::new(0) }; FL_PARTS + 4];
+    |        ^^
+
+warning: struct `FlushSplit` is never constructed
+   --> crates\victory-gpu\src\copystep.rs:528:19
+    |
+528 | pub(crate) struct FlushSplit(std::time::Instant);
+    |                   ^^^^^^^^^^
+
+warning: associated items `begin`, `left`, and `part` are never used
+   --> crates\victory-gpu\src\copystep.rs:531:19
+    |
+530 | impl FlushSplit {
+    | --------------- associated items in this implementation
+531 |     pub(crate) fn begin(refreshes: usize) -> Self {
+    |                   ^^^^^
+...
+537 |     pub(crate) fn left(&mut self, n: usize) {
+    |                   ^^^^
+...
+540 |     pub(crate) fn part(&mut self, i: usize) {
+    |                   ^^^^
+
+warning: constant `BIND_PARTS` is never used
+   --> crates\victory-gpu\src\copystep.rs:580:7
+    |
+580 | const BIND_PARTS: usize = 7;
+    |       ^^^^^^^^^^
+
+warning: static `BIND` is never used
+   --> crates\victory-gpu\src\copystep.rs:581:8
+    |
+581 | static BIND: [std::sync::atomic::AtomicU64; BIND_PARTS + 1] = [const { std::sync::atomic::AtomicU64::new(0) }; BIND_PARTS + 1];
+    |        ^^^^
+
+warning: struct `BindSplit` is never constructed
+   --> crates\victory-gpu\src\copystep.rs:583:19
+    |
+583 | pub(crate) struct BindSplit(Option<std::time::Instant>);
+    |                   ^^^^^^^^^
+
+warning: associated items `begin` and `part` are never used
+   --> crates\victory-gpu\src\copystep.rs:586:19
+    |
+585 | impl BindSplit {
+    | -------------- associated items in this implementation
+586 |     pub(crate) fn begin() -> Self {
+    |                   ^^^^^
+...
+593 |     pub(crate) fn part(&mut self, i: usize) {
+    |                   ^^^^
+
+warning: function `bind_line` is never used
+   --> crates\victory-gpu\src\copystep.rs:601:4
+    |
+601 | fn bind_line(frames: f64) {
+    |    ^^^^^^^^^
+
+warning: static `STALE_WALKED` is never used
+   --> crates\victory-gpu\src\copystep.rs:685:8
+    |
+685 | static STALE_WALKED: [std::sync::atomic::AtomicU64; 4] = [const { std::sync::atomic::AtomicU64::new(0) }; 4];
+    |        ^^^^^^^^^^^^
+
+warning: function `stale_walked` is never used
+   --> crates\victory-gpu\src\copystep.rs:687:15
+    |
+687 | pub(crate) fn stale_walked(range_pages: usize, looked: usize, taken: usize) {
+    |               ^^^^^^^^^^^^
+
+warning: static `WALKED` is never used
+   --> crates\victory-gpu\src\copystep.rs:699:8
+    |
+699 | static WALKED: [std::sync::atomic::AtomicU64; 4] = [const { std::sync::atomic::AtomicU64::new(0) }; 4];
+    |        ^^^^^^
+
+warning: function `walked` is never used
+   --> crates\victory-gpu\src\copystep.rs:701:15
+    |
+701 | pub(crate) fn walked(pages: usize, taken: usize, entries: usize) {
+    |               ^^^^^^
+
+warning: function `round_mark` is never used
+   --> crates\victory-gpu\src\descriptor.rs:325:15
+    |
+325 | pub(crate) fn round_mark() -> u64 {
+    |               ^^^^^^^^^^
+
+warning: function `in_shader_heap` is never used
+   --> crates\victory-gpu\src\descriptor.rs:339:15
+    |
+339 | pub(crate) fn in_shader_heap(at: usize, len: usize) -> bool {
+    |               ^^^^^^^^^^^^^^
+
+warning: function `start` is never used
+   --> crates\victory-gpu\src\hangwatch.rs:161:15
+    |
+161 | pub(crate) fn start() {
+    |               ^^^^^
+
+warning: function `progress` is never used
+   --> crates\victory-gpu\src\hangwatch.rs:183:4
+    |
+183 | fn progress() -> (u64, u64) {
+    |    ^^^^^^^^
+
+warning: static `SAFETY_TURN` is never used
+   --> crates\victory-gpu\src\knownwrites.rs:930:8
+    |
+930 | static SAFETY_TURN: AtomicU64 = AtomicU64::new(0);
+    |        ^^^^^^^^^^^
+
+warning: function `safety_due` is never used
+   --> crates\victory-gpu\src\knownwrites.rs:934:15
+    |
+934 | pub(crate) fn safety_due(bytes: u64) -> bool {
+    |               ^^^^^^^^^^
+
+warning: function `stale` is never used
+   --> crates\victory-gpu\src\knownwrites.rs:949:15
+    |
+949 | pub(crate) fn stale(copy: u64, kind: &'static str, start: u64, len: u64, page: usize, bytes: u64) {
+    |               ^^^^^
+
+warning: function `prep_wrote` is never used
+  --> crates\victory-gpu\src\heap_marks.rs:68:15
+   |
+68 | pub(crate) fn prep_wrote() {
+   |               ^^^^^^^^^^
+
+warning: constant `PREP_WRITES` is never used
+  --> crates\victory-gpu\src\heap_marks.rs:96:7
+   |
+96 | const PREP_WRITES: usize = 2;
+   |       ^^^^^^^^^^^
+
+warning: constant `HEAPS_NS` is never used
+  --> crates\victory-gpu\src\heap_marks.rs:97:7
+   |
+97 | const HEAPS_NS: usize = 3;
+   |       ^^^^^^^^
+
+warning: constant `HEAPS` is never used
+  --> crates\victory-gpu\src\heap_marks.rs:98:7
+   |
+98 | const HEAPS: usize = 4;
+   |       ^^^^^
+
+warning: function `heaps_waited` is never used
+   --> crates\victory-gpu\src\heap_marks.rs:103:15
+    |
+103 | pub(crate) fn heaps_waited(ns: u64) {
+    |               ^^^^^^^^^^^^
+
+warning: function `line` is never used
+   --> crates\victory-gpu\src\heap_marks.rs:109:15
+    |
+109 | pub(crate) fn line(frames: f64) {
+    |               ^^^^
+
+warning: variant `Title` is never constructed
+    --> crates\victory-gpu\src\host.rs:8599:5
+     |
+8593 | enum Touch {
+     |      ----- variant in this enum
+...
+8599 |     Title,
+     |     ^^^^^
+
+warning: constant `DIRECT` is never used
+  --> crates\victory-gpu\src\host\indirects.rs:18:18
+   |
+18 | pub(crate) const DIRECT: u32 = u32::MAX;
+   |                  ^^^^^^
+
+warning: constant `WORDS` is never used
+  --> crates\victory-gpu\src\host\indirects.rs:21:18
+   |
+21 | pub(crate) const WORDS: usize = 16;
+   |                  ^^^^^
+
+warning: struct `Ran` is never constructed
+  --> crates\victory-gpu\src\host\indirects.rs:25:19
+   |
+25 | pub(crate) struct Ran {
+   |                   ^^^
+
+warning: struct `Indirects` is never constructed
+  --> crates\victory-gpu\src\host\indirects.rs:34:19
+   |
+34 | pub(crate) struct Indirects {
+   |                   ^^^^^^^^^
+
+warning: type alias `Shared` is never used
+  --> crates\victory-gpu\src\host\indirects.rs:42:17
+   |
+42 | pub(crate) type Shared = Arc<Mutex<Indirects>>;
+   |                 ^^^^^^
+
+warning: methods `note`, `clear`, and `nth` are never used
+  --> crates\victory-gpu\src\host\indirects.rs:48:19
+   |
+44 | impl Indirects {
+   | -------------- methods in this implementation
+...
+48 |     pub(crate) fn note(&mut self, pipeline: usize, name: &str, kind: u32, count: u32, user: &[u32]) {
+   |                   ^^^^
+...
+61 |     pub(crate) fn clear(&mut self) {
+   |                   ^^^^^
+...
+71 |     pub(crate) fn nth(&self, nth: usize, direct: bool) -> Option<(String, &[u32])> {
+   |                   ^^^
+
+warning: function `before` is never used
+  --> crates\victory-gpu\src\host\indirects.rs:88:15
+   |
+88 | pub(crate) fn before<T>(history: &[T], at: usize, is: impl Fn(&T) -> bool) -> usize {
+   |               ^^^^^^
+
+warning: function `slots` is never used
+  --> crates\victory-gpu\src\host\indirects.rs:95:15
+   |
+95 | pub(crate) fn slots(words: &[u32], count: u32, table: u32) -> Vec<(usize, u32)> {
+   |               ^^^^^
+
+warning: function `touches` is never used
+   --> crates\victory-gpu\src\port.rs:265:4
+    |
+265 | fn touches(at: usize, len: usize) -> bool {
+    |    ^^^^^^^
+
+warning: function `filled` is never used
+   --> crates\victory-gpu\src\port.rs:271:15
+    |
+271 | pub(crate) fn filled(src: usize, len: usize) {
+    |               ^^^^^^
+
+warning: function `copied` is never used
+   --> crates\victory-gpu\src\port.rs:279:15
+    |
+279 | pub(crate) fn copied(dst: usize, src: usize, len: usize) {
+    |               ^^^^^^
+
+warning: fields `family`, `queued_at`, `drops`, and `followed` are never read
+  --> crates\victory-gpu\src\pipeline\make.rs:53:16
+   |
+33 | pub(crate) struct Pending {
+   |                   ------- fields in this struct
+...
+53 |     pub(crate) family: Option<usize>,
+   |                ^^^^^^
+...
+57 |     queued_at: OnceLock<Instant>,
+   |     ^^^^^^^^^
+58 |     drops: AtomicU64,
+   |     ^^^^^
+59 |     followed: AtomicBool,
+   |     ^^^^^^^^
+
+warning: constant `WHY_NAMES` is never used
+   --> crates\victory-gpu\src\pool\pages.rs:105:7
+    |
+105 | const WHY_NAMES: [&str; WHY] = [
+    |       ^^^^^^^^^
+
+warning: field `0` is never read
+   --> crates\victory-gpu\src\queue\behind.rs:449:11
+    |
+449 |     Value(usize, crate::list::ValueWait),
+    |     ----- ^^^^^
+    |     |
+    |     field in this variant
+    |
+help: consider changing the field to be of unit type to suppress this warning while preserving the field numbering, or remove the field
+    |
+449 -     Value(usize, crate::list::ValueWait),
+449 +     Value((), crate::list::ValueWait),
+    |
+
+warning: function `e5_draw` is never used
+   --> crates\victory-gpu\src\resource.rs:338:15
+    |
+338 | pub(crate) fn e5_draw(pipeline: &std::sync::Arc<str>, index: usize) {
+    |               ^^^^^^^
+
+warning: function `placed_filler_twins` is never used
+    --> crates\victory-gpu\src\resource.rs:4001:15
+     |
+4001 | pub(crate) fn placed_filler_twins() -> u64 {
+     |               ^^^^^^^^^^^^^^^^^^^
+
+warning: function `line` is never used
+    --> crates\victory-gpu\src\watch.rs:3437:19
+     |
+3437 |     pub(crate) fn line() {
+     |                   ^^^^
+
+warning: calls to `std::mem::drop` with a value that implements `Copy` does nothing
+  --> crates\victory-gpu\src\pipeline\known.rs:64:48
+   |
+64 |             walk_shaders(&dir, |_, hash, _, _| drop(shaders.insert(hash))),
+   |                                                ^^^^^--------------------^
+   |                                                     |
+   |                                                     argument has type `bool`
+   |
+   = note: use `let _ = ...` to ignore the expression or result
+   = note: `#[warn(dropping_copy_types)]` on by default
+
+warning: calls to `std::mem::drop` with a value that implements `Copy` does nothing
+   --> crates\victory-gpu\src\pipeline\known.rs:223:46
+    |
+223 |     walk_shaders(dir, |stage, hash, at, len| drop(places.insert(hash, (stage, at, len))));
+    |                                              ^^^^^-------------------------------------^
+    |                                                   |
+    |                                                   argument has type `Option<(u8, u64, u32)>`
+    |
+    = note: use `let _ = ...` to ignore the expression or result
+
+   Compiling victory-hle v0.1.0 (E:\victory-yl\crates\victory-hle)
+warning: `victory-gpu` (lib) generated 76 warnings (run `cargo fix --lib -p victory-gpu` to apply 5 suggestions)
+   Compiling victory v0.1.0 (E:\victory-yl\apps\victory)
+    Finished `release` profile [optimized + debuginfo] target(s) in 49.39s

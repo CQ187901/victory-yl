@@ -1,0 +1,200 @@
+warning: in the working copy of 'E:\victory-yl\crates\victory-gpu\src\watch.rs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'E:\victory-cf\crates\victory-gpu\src\watch.rs', LF will be replaced by CRLF the next time Git touches it
+diff --git "a/E:\\victory-yl\\crates\\victory-gpu\\src\\watch.rs" "b/E:\\victory-cf\\crates\\victory-gpu\\src\\watch.rs"
+index a68d6ff..9d63e9e 100644
+--- "a/E:\\victory-yl\\crates\\victory-gpu\\src\\watch.rs"
++++ "b/E:\\victory-cf\\crates\\victory-gpu\\src\\watch.rs"
+@@ -55,37 +55,25 @@ fn parts_on() -> bool {
+ }
+ 
+-impl Journal {
++impl Shard {
++    const fn new() -> Shard {
++        Shard { written: BTreeMap::new(), parts: std::collections::HashMap::with_hasher(std::hash::BuildHasherDefault::new()) }
++    }
++
+     /// Page `page` was found written by asking `now`: the parts in `parts`
+     /// (a bit each). The asking that found it written before (0: none).
++    ///
++    /// A page's notes only go up: with the journal held alone `now` is the
++    /// newest number there is, as it always was; noted under the shared lock
++    /// (renderer port #7) another asking with a higher number may have
++    /// noted it first.
+     fn note(&mut self, page: usize, parts: u16, now: u64) -> u64 {
+-        // (Coder W) A stamp of a range over it is no more ([`BlockSeqs`]).
+-        bump_block(page);
+-        // (Coder W, `VICTORY_REFRESH_STALE`) Into the log the copies read their changes from.
+-        stalelog::append(page, now);
+-        let before = self.written.insert(page, now).unwrap_or(0);
+-        // (Coder W, diagnostics) The journal's size over the session, every 30 s.
+-        #[cfg(feature = "diagnostics")]
+-        {
+-            use std::sync::atomic::Ordering::Relaxed;
+-            static NOTES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+-            static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(30);
+-            static START: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
+-            let n = NOTES.fetch_add(1, Relaxed);
+-            if n % 4096 == 0 {
+-                let s = START.get_or_init(std::time::Instant::now).elapsed().as_secs();
+-                if s >= NEXT.load(Relaxed) {
+-                    NEXT.store(s + 30, Relaxed);
+-                    tracing::info!(
+-                        seconds = s,
+-                        pages = self.written.len(),
+-                        pages_with_parts = self.parts.len(),
+-                        notes = n,
+-                        "the write journal: pages it holds (one stamp each, the last write) and pages with parts"
+-                    );
+-                }
+-            }
+-        }
++        let before = self.written.get(&page).copied().unwrap_or(0);
++        self.written.insert(page, before.max(now));
+         if parts == WHOLE || !parts_on() {
+-            self.parts.remove(&page);
++            if now >= before {
++                self.parts.remove(&page);
++            } else if let Some(all) = self.parts.get_mut(&page) {
++                all.iter_mut().for_each(|at| *at = (*at).max(now));
++            }
+             return before;
+         }
+@@ -93,5 +81,5 @@ impl Journal {
+         for (k, at) in all.iter_mut().enumerate() {
+             if parts >> k & 1 != 0 {
+-                *at = now;
++                *at = (*at).max(now);
+             }
+         }
+@@ -108,4 +96,198 @@ impl Journal {
+ }
+ 
++/// The pages of a part of the journal ([`Notes`]): pieces of
++/// `1 << SHARD_SHIFT` pages (64 MiB), every [`SHARDS`]th piece in one part.
++const SHARD_SHIFT: u32 = 10;
++/// The parts: a bit each in a `u64` ([`shards_of`]).
++const SHARDS: usize = 64;
++
++fn shard_of(page: usize) -> usize {
++    (page >> SHARD_SHIFT) % SHARDS
++}
++
++/// The parts that hold pages `[first, last)`, a bit each.
++fn shards_of(first: usize, last: usize) -> u64 {
++    if first >= last {
++        return 0;
++    }
++    let (a, b) = (first >> SHARD_SHIFT, (last - 1) >> SHARD_SHIFT);
++    if b - a + 1 >= SHARDS {
++        return u64::MAX;
++    }
++    (a..=b).fold(0, |m, piece| m | 1 << (piece % SHARDS))
++}
++
++/// The parts that hold `pages`, a bit each.
++fn shards_of_pages(pages: impl IntoIterator<Item = usize>) -> u64 {
++    pages.into_iter().fold(0, |m, page| m | 1 << shard_of(page))
++}
++
++/// The pages' notes, in parts of their own, each under a lock of its own
++/// (renderer port #7). Only reached through [`JOURNAL`]: held alone, its
++/// holder changes them with no part's lock; held shared, a reader reads a
++/// part at a time, and who notes or needs a number that counts holds the
++/// parts it touches ([`Notes::hold`]).
++struct Notes([RwLock<Shard>; SHARDS]);
++
++/// A part of [`Notes`].
++struct Shard {
++    /// Page number → the asking that last found it written.
++    written: BTreeMap<usize, u64>,
++    /// The same for each of a page's sixteen parts ([`KERNEL_PAGE`]), where
++    /// the parts are known ([`parts_on`]); a page that is not here was
++    /// written whole, as far as anyone knows.
++    parts: std::collections::HashMap<usize, [u64; PARTS], std::hash::BuildHasherDefault<PageHash>>,
++}
++
++impl Notes {
++    const fn new() -> Notes {
++        Notes([const { RwLock::new(Shard::new()) }; SHARDS])
++    }
++
++    /// The part of `page`, with the journal held alone.
++    fn shard_mut(&mut self, page: usize) -> &mut Shard {
++        self.0[shard_of(page)].get_mut().unwrap_or_else(|e| e.into_inner())
++    }
++
++    /// A part to read, the journal held shared or alone.
++    fn read(&self, shard: usize) -> std::sync::RwLockReadGuard<'_, Shard> {
++        if let Ok(s) = self.0[shard].try_read() {
++            return s;
++        }
++        let began = std::time::Instant::now();
++        let s = self.0[shard].read().unwrap_or_else(|e| e.into_inner());
++        port7_waited(P7_PART_WAITS, began);
++        s
++    }
++
++    /// See [`Shard::note`]; the journal held alone.
++    fn note(&mut self, page: usize, parts: u16, now: u64) -> u64 {
++        self.shard_mut(page).note(page, parts, now)
++    }
++
++    /// See [`Shard::parts_since`].
++    fn parts_since(&self, page: usize, taken: u64) -> u16 {
++        self.read(shard_of(page)).parts_since(page, taken)
++    }
++
++    /// The notes of pages `[first, last)` in page order, `each` of them
++    /// until it says no: whether it never did. A part at a time.
++    fn each(&self, first: usize, last: usize, mut each: impl FnMut(usize, u64) -> bool) -> bool {
++        match pieces(first, last) {
++            Some(pieces) => pieces.into_iter().all(|(from, to)| {
++                let s = self.read(shard_of(from));
++                s.written.range(from..to).all(|(&p, &w)| each(p, w))
++            }),
++            None => {
++                let mut all: Vec<(usize, u64)> = Vec::new();
++                for shard in 0..SHARDS {
++                    all.extend(self.read(shard).written.range(first..last).map(|(&p, &w)| (p, w)));
++                }
++                all.sort_unstable();
++                all.into_iter().all(|(p, w)| each(p, w))
++            }
++        }
++    }
++
++    /// The notes of pages `[first, last)` in page order. A part at a time.
++    fn range(&self, first: usize, last: usize) -> Vec<(usize, u64)> {
++        let mut out = Vec::new();
++        self.each(first, last, |p, w| {
++            out.push((p, w));
++            true
++        });
++        out
++    }
++
++    /// The parts `shards` (a bit each), held until dropped: for writing
++    /// (`write`) or reading. Taken in order: whoever waits for a part holds
++    /// only lower ones, so no two holders wait for each other.
++    fn hold(&self, shards: u64, write: bool) -> Held<'_> {
++        let mut held = Held { shards, read: Vec::new(), write: Vec::new() };
++        let mut m = shards;
++        while m != 0 {
++            let shard = m.trailing_zeros() as usize;
++            m &= m - 1;
++            let lock = &self.0[shard];
++            if write {
++                let guard = match lock.try_write() {
++                    Ok(g) => g,
++                    Err(_) => {
++                        let began = std::time::Instant::now();
++                        let g = lock.write().unwrap_or_else(|e| e.into_inner());
++                        port7_waited(P7_PART_WAITS, began);
++                        g
++                    }
++                };
++                held.write.push(guard);
++            } else {
++                held.read.push(self.read(shard));
++            }
++        }

@@ -1,0 +1,6 @@
+2026-11-27T04:17:18.065431Z  INFO victory_gpu::tdr: GPU timeout detection (TdrLevel, TdrDelay, TdrDdiDelay) level=default delay=10 ddi_delay=10
+2026-11-27T04:17:18.065462Z  INFO victory_gpu::host: host wave lanes min=32 max=32
+2026-11-27T04:17:18.098925Z  INFO victory_gpu::host: host D3D12 device ready
+2026-11-27T04:17:18.099001Z  INFO victory_gpu::descriptor::host: host view heaps hold 1000000 views; view indices are clamped to the null slot at the end from the first shader on views=1000000 raw_twins=false
+0 pipelines known, 0 made before (58dc064b004bc4f5), 0 bad; 0 to make, 16 processes
+Error: 系统找不到指定的路径。 (os error 3)

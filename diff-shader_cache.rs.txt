@@ -1,0 +1,4 @@
+warning: in the working copy of 'E:\victory-cf\crates\victory-gpu\src\shader_cache.rs', LF will be replaced by CRLF the next time Git touches it
+diff --git "a/E:\\victory-yl\\crates\\victory-gpu\\src\\shader_cache.rs" "b/E:\\victory-cf\\crates\\victory-gpu\\src\\shader_cache.rs"
+index 2543e27..f44555a 100644
+Binary files "a/E:\\victory-yl\\crates\\victory-gpu\\src\\shader_cache.rs" and "b/E:\\victory-cf\\crates\\victory-gpu\\src\\shader_cache.rs" differ
