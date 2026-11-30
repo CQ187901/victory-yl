@@ -563,7 +563,36 @@ pub(crate) fn note_drop(this: This) {
         })
     };
     if let Some(why) = why {
+        note_dropped_shaders(this, &why);
         note_why(why);
+    }
+}
+
+/// (probe) `VICTORY_DROP_LIST=1`: one line the first time each set of shaders
+/// is dropped for want of a host pipeline, with the reason. The per-frame
+/// counters say how many; this says which programs they are.
+#[cfg(all(windows, feature = "diagnostics"))]
+fn note_dropped_shaders(this: This, why: &str) {
+    use std::sync::OnceLock;
+    static ON: OnceLock<bool> = OnceLock::new();
+    if !*ON.get_or_init(|| std::env::var("VICTORY_DROP_LIST").is_ok_and(|v| v.trim() == "1")) {
+        return;
+    }
+    static SEEN: Mutex<Option<std::collections::HashSet<String>>> = Mutex::new(None);
+    let shaders = if this.is_null() {
+        "none".to_owned()
+    } else {
+        pipeline(this)
+            .shaders
+            .iter()
+            .map(|s| format!("{:?}:{}", s.stage, s.hash))
+            .collect::<Vec<_>>()
+            .join("+")
+    };
+    let key = format!("{shaders} | {why}");
+    let mut seen = SEEN.lock().unwrap_or_else(|e| e.into_inner());
+    if seen.get_or_insert_with(Default::default).insert(key) {
+        tracing::info!(shaders = %shaders, why = %why, "dropped for no host pipeline (first sight)");
     }
 }
 
@@ -605,11 +634,53 @@ pub(crate) fn take_drops() -> Vec<(String, u64)> {
     drops
 }
 
+/// (diagnostic) `VICTORY_PIPELINE_REQUESTS=1`: one line per distinct
+/// (stage, size) of a container the title asks for a pipeline, logged before
+/// anything is made, so that a request we never turn into a program is still
+/// on record. Off unless the variable is `1`.
+fn requested(stage: &'static str, code: &Bytecode) {
+    use std::sync::{Mutex, OnceLock};
+    static ON: OnceLock<bool> = OnceLock::new();
+    static SEEN: OnceLock<Mutex<std::collections::HashSet<(u8, usize)>>> = OnceLock::new();
+    if !*ON.get_or_init(|| {
+        std::env::var_os("VICTORY_PIPELINE_REQUESTS").is_some_and(|v| v == "1")
+    }) {
+        return;
+    }
+    let stage_id = match stage {
+        "compute" => 0u8,
+        "pixel" => 1,
+        "vertex" => 2,
+        "mesh" => 3,
+        "amplification" => 4,
+        _ => 5,
+    };
+    let fresh = SEEN
+        .get_or_init(|| Mutex::new(std::collections::HashSet::new()))
+        .lock()
+        .map(|mut set| set.insert((stage_id, code.size)))
+        .unwrap_or(false);
+    if fresh {
+        // SAFETY: `size` bytes the title passed in its description.
+        let head: String = unsafe { std::slice::from_raw_parts(code.code, code.size.min(16)) }
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect();
+        tracing::info!(
+            stage,
+            size = code.size,
+            head,
+            "pipeline requested (VICTORY_PIPELINE_REQUESTS): a container the title asks a pipeline for"
+        );
+    }
+}
+
 /// The stage's container, if it has one.
 fn copy(stage: &'static str, code: &Bytecode) -> Option<Arc<Shader>> {
     if code.code.is_null() || code.size == 0 {
         return None;
     }
+    requested(stage, code);
     // SAFETY: the title passes `size` bytes of shader code.
     Some(shader(stage, unsafe {
         std::slice::from_raw_parts(code.code, code.size)

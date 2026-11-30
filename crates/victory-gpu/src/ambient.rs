@@ -320,7 +320,9 @@ void raise(uint3 at : SV_DispatchThreadID) {
     found = all + 1.2 * float3(dot(sr.xyz, n), dot(sg.xyz, n), dot(sb.xyz, n)) / sum;
     found = clamp(found, 0.2 * all, 2.5 * all);
     found = lerp(found, cells[CELLS].rgb, 0.2) * level * open;
-    // Willy/Neptune-VE leftover=off: do not blend with uninitialized resolve memory (fixes magenta/purple skin).
+    // What the program left can be blocks of other memory (the resolve never
+    // ran), so it is replaced rather than merged; see the hybrid fork for the
+    // capped-keep variant.
     light[p] = pack(found);
 }
 #endif

@@ -2654,6 +2654,64 @@ impl State {
         })
     }
 
+    /// (diagnostic) `VICTORY_CB_DUMP=<hash prefixes>`: the first 128 dwords of
+    /// a root constant buffer a draw binds, once per (pipeline, slot), for
+    /// pipelines one of whose stage hashes starts with one of the prefixes —
+    /// so that the same buffer can be compared between two runs.
+    fn cb_dump(&self, slot: u16, address: u64) {
+        use std::sync::{Mutex, OnceLock};
+        static WANT: OnceLock<Option<Vec<String>>> = OnceLock::new();
+        static SAID: OnceLock<Mutex<(std::time::Instant, u32)>> = OnceLock::new();
+        let want = WANT.get_or_init(|| {
+            std::env::var("VICTORY_CB_DUMP").ok().map(|text| {
+                text.split(',')
+                    .map(|p| p.trim().to_ascii_lowercase())
+                    .filter(|p| !p.is_empty())
+                    .collect()
+            })
+        });
+        let Some(want) = want else { return };
+        let Some(p) = crate::pipeline::host_pipeline(self.pipeline as This) else {
+            return;
+        };
+        let Some(hash) = p
+            .stages
+            .iter()
+            .map(|s| s.shader.hash.as_str())
+            .find(|h| want.iter().any(|w| h.starts_with(w.as_str())))
+        else {
+            return;
+        };
+        let seq = SAID
+            .get_or_init(|| Mutex::new((std::time::Instant::now(), 0)))
+            .lock()
+            .map(|mut g| {
+                if g.0.elapsed() < std::time::Duration::from_millis(500) || g.1 >= 8000 {
+                    return None;
+                }
+                *g = (std::time::Instant::now(), g.1 + 1);
+                Some(g.1)
+            })
+            .unwrap_or(None);
+        let Some(seq) = seq else { return };
+        let mut bytes = [0u8; 512];
+        if !crate::host::read_into(address as *const u8, &mut bytes) {
+            return;
+        }
+        let words: Vec<String> = bytes
+            .chunks_exact(4)
+            .map(|c| format!("{:08x}", u32::from_le_bytes(c.try_into().unwrap_or([0; 4]))))
+            .collect();
+        tracing::info!(
+            hash = %hash,
+            slot,
+            seq,
+            address = format_args!("{address:#x}"),
+            "cb dump: {}",
+            words.join(" ")
+        );
+    }
+
     /// The rest of [`State::bind`]: heaps, depth, root signature, pipeline,
     /// and per stage the root arguments, tables and views.
     fn bind_rest(
@@ -2913,6 +2971,9 @@ impl State {
                         }
                         continue;
                     };
+                    if !srv {
+                        self.cb_dump(slot as u16, address);
+                    }
                     // The shader adds the bytes a raw view begins early by.
                     let biased = srv
                         && t.host.user_data.iter().any(|u| {
@@ -6575,6 +6636,7 @@ fn readable(list: &HostList, kind: ResourceType, view: &View, record: u64) {
         (View::Unordered(resource, _, _), ResourceType::Uav) => {
             #[cfg(feature = "diagnostics")]
             crate::capture::note_target(*resource as This);
+            crate::texnote::uav(*resource as This, 0);
             // Some compute-written textures are also read by the title CPU.
             list.texture_written(*resource as This);
             // Unordered access to a depth texture is its colour twin's.
@@ -6700,6 +6762,7 @@ fn view_state(view: Option<&View>) -> String {
 #[cfg(feature = "diagnostics")]
 fn describe(view: Option<&View>) -> String {
     let texture = |r: This| {
+        crate::capture::note_input(r);
         crate::resource::host_made(r).map(|t| {
             // SAFETY: a live resource.
             let d = unsafe { t.GetDesc() };

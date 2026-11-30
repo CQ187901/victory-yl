@@ -162,6 +162,16 @@ mod device_type {
 
     /// What the title's code maps to each model's device type.
     pub(super) fn console_mode(console: Console) -> u32 {
+        // `VICTORY_CONSOLE_MODE`: report this device type instead, so that a
+        // title picking its quality by device type can be moved without
+        // changing the resolution or the memory budget the run uses.
+        if let Some(mode) = std::env::var("VICTORY_CONSOLE_MODE").ok().and_then(|text| {
+            let text = text.trim().to_ascii_lowercase();
+            let hex = text.trim_start_matches("0x");
+            u32::from_str_radix(hex, 16).ok()
+        }) {
+            return mode;
+        }
         match console {
             Console::SeriesX => 0x64,
             Console::SeriesS => 0x60,

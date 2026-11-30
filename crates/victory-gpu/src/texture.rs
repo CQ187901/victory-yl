@@ -683,6 +683,7 @@ pub(crate) fn title_written(texture: &ID3D12Resource) -> bool {
 /// submission if the memory changed. Leaves the texture in the copy
 /// destination state.
 pub(crate) fn upload(list: &HostList, resource: This, _texture: &ID3D12Resource) {
+    crate::texnote::write("an upload of the title's memory into a texture", resource);
     upload_from(list, resource, 0);
 }
 

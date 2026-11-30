@@ -374,6 +374,64 @@ pub(crate) fn note_target(resource: crate::object::This) {
     }
 }
 
+/// With `VICTORY_DUMP_SRVS` set to a comma-separated list of `WIDTHxHEIGHTfFORMAT`
+/// (for example `2048x2048f49`): textures *read* by the frame's draws that match
+/// one of the shapes, dumped at the present like a target. Named by shape, not
+/// by address, because the title's resource addresses change between runs.
+fn input_shapes() -> &'static Vec<(u32, u32, u32)> {
+    static SHAPES: std::sync::OnceLock<Vec<(u32, u32, u32)>> = std::sync::OnceLock::new();
+    SHAPES.get_or_init(|| {
+        let Ok(list) = std::env::var("VICTORY_DUMP_SRVS") else {
+            return Vec::new();
+        };
+        list.split(',')
+            .filter_map(|e| {
+                let (size, format) = e.trim().split_once('f')?;
+                let (w, h) = size.split_once('x')?;
+                Some((w.parse().ok()?, h.parse().ok()?, format.parse().ok()?))
+            })
+            .collect()
+    })
+}
+
+fn dump_inputs_on() -> bool {
+    folder().is_some() && (!input_shapes().is_empty() || all_inputs_on())
+}
+
+/// `VICTORY_DUMP_SRVS=all`: every texture a listed frame's draws read, whatever
+/// its shape (a run for "which of these is empty", not a named shape).
+fn all_inputs_on() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| {
+        std::env::var("VICTORY_DUMP_SRVS").is_ok_and(|v| v.trim().eq_ignore_ascii_case("all"))
+    })
+}
+
+/// Notes a title texture this frame reads, when `VICTORY_DUMP_SRVS` names its
+/// shape.
+pub(crate) fn note_input(resource: crate::object::This) {
+    if resource.is_null() || !dump_inputs_on() || !listed(crate::queue::presented() + 1) {
+        return;
+    }
+    let Some(copy) = crate::resource::host_copy(resource) else {
+        return;
+    };
+    // SAFETY: a live resource.
+    let d = unsafe { copy.texture.GetDesc() };
+    if !all_inputs_on() && !input_shapes().contains(&(d.Width as u32, d.Height as u32, d.Format.0 as u32)) {
+        return;
+    }
+    let mut targets = TARGETS.lock().unwrap_or_else(|e| e.into_inner());
+    // A frame has hundreds of reads; this run wants the few that are empty,
+    // and the histogram in `dump_one` says which.
+    if targets.len() >= 400 {
+        return;
+    }
+    if !targets.iter().any(|&(r, _)| r == resource as usize) {
+        targets.push((resource as usize, copy));
+    }
+}
+
 /// At the present of frame `frame`: saves the noted targets.
 pub(crate) fn dump_targets(frame: u64) {
     use std::sync::atomic::Ordering::Relaxed;
@@ -462,6 +520,28 @@ fn dump_one(
             };
             tracing::info!(?resource, depths = ?most(depths), top_bytes = ?most(tops), "24-bit depth plane values (value, texels)");
         }
+        // Which bytes it holds (the most common first), and how many of its
+        // texels are all zero: tells an empty map from a filled one even when
+        // the format has no picture conversion.
+        let mut bytes = [0u64; 256];
+        for row in 0..f.Height as usize {
+            for x in 0..pitch {
+                bytes[rows[row * pitch + x] as usize] += 1;
+            }
+        }
+        let mut top: Vec<(usize, u64)> = bytes.iter().enumerate().map(|(b, &n)| (b, n)).collect();
+        top.sort_by_key(|e| std::cmp::Reverse(e.1));
+        let zero_rows = (0..f.Height as usize)
+            .filter(|&row| rows[row * pitch..row * pitch + pitch].iter().all(|&b| b == 0))
+            .count();
+        tracing::info!(
+            ?resource,
+            format = f.Format.0,
+            bytes = ?top.iter().take(8).collect::<Vec<_>>(),
+            zero_rows,
+            rows = f.Height,
+            "read texture bytes (byte value, count); rows that are all zero"
+        );
         if let Some(rgba) = to_rgba(f.Format.0 as u32, f.Width as usize, f.Height as usize, pitch, rows) {
             let name = format!(
                 "frame-{frame}-{i:02}-{resource:?}-{}x{}-f{}",

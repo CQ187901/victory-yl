@@ -1012,6 +1012,7 @@ extern "system" fn copy_resource(this: This, dst: This, src: This) {
             if unlike(dst, src) {
                 return;
             }
+            crate::texnote::write("copy_resource (the title's whole copy)", dst);
             // Two title textures over the same memory have one host
             // texture between them: the copy would be of that texture onto
             // itself, which the host does not allow, and it would change
@@ -1141,6 +1142,14 @@ extern "system" fn copy_texture_region(
             }
             return;
         };
+        crate::texnote::write(
+            if src.kind == FOOTPRINT {
+                "copy_texture_region, from a buffer into a texture"
+            } else {
+                "copy_texture_region, from a texture into a texture"
+            },
+            dst.resource,
+        );
         if unlike(dst.resource, src.resource) {
             return;
         }
@@ -1450,6 +1459,74 @@ pub(crate) struct Rect {
     bottom: i32,
 }
 
+/// (diagnostic) `VICTORY_DEFORM_FILL=[r,g,b,a]`: the colour a 2048×2048
+/// target is cleared with, instead of the title's. The deformable surface
+/// data map (2048², `R32` + `RGBA16F` + depth) is left empty here, and the
+/// surface it describes is then missing near the player; clearing it to a
+/// "surface present" value is the experiment that says whether a non-empty
+/// map is all the near ground wants. Off unless the variable is set; the
+/// default when set without numbers is `0,0,0,1`.
+fn deform_fill() -> Option<[f32; 4]> {
+    let text = std::env::var("VICTORY_DEFORM_FILL").ok()?;
+    let mut out = [0.0, 0.0, 0.0, 1.0];
+    let numbers: Vec<f32> = text.split(',').filter_map(|p| p.trim().parse().ok()).collect();
+    for (slot, n) in out.iter_mut().zip(&numbers) {
+        *slot = *n;
+    }
+    Some(out)
+}
+
+/// (diagnostic) `VICTORY_DEFORM_DEPTH=<f32>`: the depth a 2048×2048 depth
+/// target is cleared with, instead of the title's.
+fn deform_depth() -> Option<f32> {
+    std::env::var("VICTORY_DEFORM_DEPTH").ok()?.trim().parse().ok()
+}
+
+/// Whether a shape is the deformable surface data map's (2048², `R32` /
+/// `RGBA16F` / `D24S8` — not the shadow cascades that are also this size),
+/// and says so once per resource.
+fn deform_map(address: u64, width: u64, height: u64, format: u32) -> bool {
+    use std::sync::{Mutex, OnceLock};
+    if (width, height) != (2048, 2048) {
+        return false;
+    }
+    let wanted = matches!(format, 10 | 34 | 39);
+    let fresh = OnceLock::get_or_init(&DEFORM_SAID, Default::default)
+        .lock()
+        .map(|mut seen| seen.insert(address))
+        .unwrap_or(false);
+    if fresh {
+        tracing::info!(
+            address = format_args!("{address:#x}"),
+            format,
+            wanted,
+            "deform map: a 2048x2048 target (the deformable surface data map)"
+        );
+    }
+    wanted
+}
+
+static DEFORM_SAID: std::sync::OnceLock<std::sync::Mutex<std::collections::HashSet<u64>>> =
+    std::sync::OnceLock::new();
+
+/// (diagnostic) The console list's UAV clears (0x1a8 uint, 0x1b0 float) are
+/// not implemented here: a clear the title asks for leaves the resource as it
+/// was. This counts those calls and says the first few's shape, so that
+/// whether the deformable surface data map is one of them can be answered
+/// before the clear itself is written.
+extern "system" fn clear_uav_probe(this: This, a: u64, b: u64, c: u64, d: u64, e: u64) {
+    let _ = this;
+    use std::sync::atomic::{AtomicU32, Ordering};
+    static SEEN: AtomicU32 = AtomicU32::new(0);
+    let n = SEEN.fetch_add(1, Ordering::Relaxed);
+    if n < 24 {
+        tracing::info!(
+            args = format_args!("{a:#x} {b:#x} {c:#x} {d:#x} {e:#x}"),
+            "uav clear: the title asked for a clear of an unordered access view"
+        );
+    }
+}
+
 extern "system" fn clear_rtv(
     this: This,
     handle: u64,
@@ -1481,6 +1558,17 @@ extern "system" fn clear_rtv(
         });
         const RENDER_TARGET: u32 = 0x4;
         let rtv = host.rtv(Some(texture), record.desc().as_ref());
+        // SAFETY: a live resource.
+        let (width, height, format) = {
+            let d = unsafe { texture.GetDesc() };
+            (d.Width, d.Height, d.Format.0 as u32)
+        };
+        let mut colour = *color;
+        if deform_map(record.resource as u64, width, u64::from(height), format) {
+            if let Some(fill) = deform_fill() {
+                colour = fill;
+            }
+        }
         // SAFETY: an open list, a fresh view of a live texture.
         unsafe {
             if let Some((_, before)) = list.transition(record.resource, RENDER_TARGET) {
@@ -1491,7 +1579,7 @@ extern "system" fn clear_rtv(
                     State(RENDER_TARGET as i32),
                 )]);
             }
-            list.list.ClearRenderTargetView(rtv, color, rects);
+            list.list.ClearRenderTargetView(rtv, &colour, rects);
         }
     }
     #[cfg(not(windows))]
@@ -1537,6 +1625,17 @@ extern "system" fn clear_dsv(
             crate::resource::DEPTH_UNORDERED[2].fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         }
         let dsv = host.dsv(texture, record.depth_desc().as_ref());
+        // SAFETY: a live resource.
+        let (width, height, format) = {
+            let d = unsafe { texture.GetDesc() };
+            (d.Width, d.Height, d.Format.0 as u32)
+        };
+        let mut depth = depth;
+        if deform_map(record.resource as u64, width, u64::from(height), format) {
+            if let Some(asked) = deform_depth() {
+                depth = asked;
+            }
+        }
         // SAFETY: an open list, a fresh view of a live texture.
         unsafe {
             list.list
@@ -2383,7 +2482,7 @@ fn defer_write(this: This, address: u64, what: Written, bytes: usize) {
 /// layout): IUnknown 3, object 4, device child 1, list 1, graphics list 96
 /// (59 as on PC, then console ones), then versions 1-6 (6 + 1 + 1 + 11 + 3
 /// + 13): 140 slots.
-const METHODS: [(usize, *const ()); 52] = [
+const METHODS: [(usize, *const ()); 54] = [
     (0, list_query as *const ()),
     (2, list_release as *const ()),
     (7, object::parent_device as *const ()),      // 0x38
@@ -2424,6 +2523,8 @@ const METHODS: [(usize, *const ()); 52] = [
     (50, state::targets as *const ()),            // 0x190
     (51, clear_dsv as *const ()),                 // 0x198
     (52, clear_rtv as *const ()),                 // 0x1a0
+    (53, clear_uav_probe as *const ()),           // 0x1a8 UAV clear, ints
+    (54, clear_uav_probe as *const ()),           // 0x1b0 UAV clear, floats
     (59, execute_indirect as *const ()),          // 0x1d8 indirect
     (60, copy_memory as *const ()),               // 0x1e0
     (68, state::depth_bounds as *const ()),       // 0x220 depth bounds

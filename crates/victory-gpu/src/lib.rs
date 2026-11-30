@@ -118,6 +118,10 @@ pub mod loadmeter; // (coder G) VICTORY_LOAD_READ_METER
 pub mod pagekinds; // (coder G) VICTORY_PAGE_KINDS (F24/F25)
 #[cfg(windows)]
 mod texback;
+// Which textures get written, and by which path (VICTORY_LOG_TEX_WRITES, off
+// unless set): for finding what fills a texture the picture needs.
+#[cfg(windows)]
+mod texnote;
 // (Fox port C2) F11 texture detail meter (VICTORY_TEXTURE_DETAIL, off by default).
 #[cfg(all(windows, feature = "diagnostics"))]
 mod texdetail;

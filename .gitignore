@@ -79,5 +79,8 @@ Thumbs.db
 
 # The launcher remembers the game folder here (a local path: not for the repository)
 game-folder.txt
+# Frame captures and memory dumps taken while diagnosing (large, and from the game)
+/cap*/
+/memprobe/
 /runs/
 /run.log

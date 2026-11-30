@@ -36,6 +36,17 @@ fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
 }
 
+/// `VICTORY_AUDIO_LOG=1`: one info line per flowgraph loaded and per XMA voice
+/// disabled, so that a silent voice can be told from one that never decodes.
+fn audio_log() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    *ON.get_or_init(|| {
+        std::env::var("VICTORY_AUDIO_LOG")
+            .map(|v| v.trim() == "1")
+            .unwrap_or(false)
+    })
+}
+
 // The APU heap.
 
 struct Block {
@@ -466,6 +477,19 @@ impl Xma {
             input_bits = context.field(0, 0, 12) * xma::PACKET_BYTES as u32 * 8,
             "XMA voice disabled"
         );
+        if audio_log() {
+            tracing::info!(
+                index,
+                ms = t.since.elapsed().as_millis(),
+                produced = t.produced,
+                taken = t.taken * SAMPLES_PER_BLOCK / context.channels(),
+                peak = t.peak,
+                frames = t.frames,
+                bad_frames = t.bad_frames,
+                channels = context.channels(),
+                "voice ended (peak 0 = decoded silence)"
+            );
+        }
     }
 
     /// Moves the title's read block on, which frees output space.
@@ -867,6 +891,12 @@ extern "system" fn submit(
         UNREGISTER_MESSAGES => state.mask &= !word(0).unwrap_or(0),
         LOAD_FLOWGRAPH => {
             let flowgraph = word(1).unwrap_or(0);
+            if audio_log() {
+                tracing::info!(
+                    flowgraph,
+                    "audio flowgraph loaded, acknowledged without rendering"
+                );
+            }
             state.post(FLOWGRAPH_COMPLETED, &flowgraph.to_le_bytes());
         }
         _ if xma_command(command, word) => {}

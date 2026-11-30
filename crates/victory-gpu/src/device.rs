@@ -457,11 +457,96 @@ pub(crate) mod methods {
             .then(|| bytes.chunks_exact(8).map(|c| u64::from_le_bytes(c.try_into().unwrap_or([0; 8]))).collect())
     }
 
-    pub(crate) fn failed(slot: usize, desc: *const u8, iid: *const super::Iid, calls: u32) {
-        if let Some(before) = LAST.replace(Some(slot)) {
+    /// `VICTORY_PIPELINE_RAW=<dir>` (a diagnostic, off unless set): with
+    /// `VICTORY_PIPELINE_METHODS` on, every pointer/length pair of a refused
+    /// creation is written whole to `<dir>`, one file per pair, so that the
+    /// console-native containers can be read offline (their names, and the
+    /// programs they would have made).
+    fn raw_dir() -> Option<std::path::PathBuf> {
+        std::env::var_os("VICTORY_PIPELINE_RAW").map(std::path::PathBuf::from)
+    }
+
+    fn raw(slot: usize, calls: u32, k: usize, at: usize, len: usize) {
+        let Some(dir) = raw_dir() else { return };
+        let mut bytes = vec![0u8; len];
+        if !crate::host::read_into(at as *const u8, &mut bytes) {
+            tracing::warn!(slot = format_args!("{slot:#x}"), calls, k, "pipeline raw: unreadable");
+            return;
+        }
+        let _ = std::fs::create_dir_all(&dir);
+        let path = dir.join(format!("{slot:#x}-{calls}-w{k}-{len:#x}.bin"));
+        match std::fs::write(&path, &bytes) {
+            Ok(()) => tracing::info!(path = %path.display(), len, "pipeline raw: written"),
+            Err(e) => tracing::warn!(path = %path.display(), %e, "pipeline raw: not written"),
+        }
+    }
+
+    fn hex16(hash: &[u8; 32]) -> String {
+        hash[..8].iter().map(|b| format!("{b:02x}")).collect()
+    }
+
+    /// (diagnostic) `VICTORY_PIPELINE_SCAN=1`: in a refused creation's
+    /// description, every word is tried as a pointer against the three words
+    /// after it as a length, and whatever reads as a `DXBC` container is
+    /// hashed the way this tree hashes shaders — so a refused creation can be
+    /// named by hash, or ruled out.
+    fn scan(slot: usize, desc: *const u8, calls: u32) {
+        use std::sync::{Mutex, OnceLock};
+        static ON: OnceLock<bool> = OnceLock::new();
+        static SAID: OnceLock<Mutex<std::collections::HashSet<[u8; 32]>>> = OnceLock::new();
+        if !*ON.get_or_init(|| {
+            std::env::var_os("VICTORY_PIPELINE_SCAN").is_some_and(|v| v == "1")
+        }) {
+            return;
+        }
+        let Some(w) = words(desc as usize, 96) else {
+            return;
+        };
+        for k in 0..w.len() {
+            let at = w[k] as usize;
+            if at <= 0x1_0000 {
+                continue;
+            }
+            for step in 1..=3 {
+                let Some(len) = w.get(k + step).map(|x| *x as usize) else { break };
+                if !(0x40..=0x4_0000).contains(&len) {
+                    continue;
+                }
+                let mut head = [0u8; 4];
+                if !crate::host::read_into(at as *const u8, &mut head) || &head != b"DXBC" {
+                    continue;
+                }
+                let mut bytes = vec![0u8; len];
+                if !crate::host::read_into(at as *const u8, &mut bytes) {
+                    continue;
+                }
+                let hash = *blake3::hash(&bytes).as_bytes();
+                let fresh = SAID
+                    .get_or_init(Default::default)
+                    .lock()
+                    .map(|mut seen| seen.insert(hash))
+                    .unwrap_or(false);
+                if fresh {
+                    tracing::info!(
+                        slot = format_args!("{slot:#x}"),
+                        calls,
+                        word = k,
+                        step,
+                        at = format_args!("{at:#x}"),
+                        len,
+                        hash = %hex16(&hash),
+                        "pipeline scan: a DXBC container inside a refused creation"
+                    );
+                }
+            }
+        }
+    }
+
+    pub(crate) fn failed(slot: usize, desc: *const u8, iid: *const super::Iid, calls: u32) {        if let Some(before) = LAST.replace(Some(slot)) {
             N[i(before)][3].fetch_add(1, Relaxed);
         }
         N[i(slot)][0].fetch_add(1, Relaxed);
+        scan(slot, desc, calls);
         if mode() == 2 && calls <= 4 {
             let mut text = String::new();
             let iid_words = words(iid as usize, 2);
@@ -478,6 +563,7 @@ pub(crate) mod methods {
                                 if head.starts_with(b"DXBC") { " (DXBC)" } else { "" }
                             ));
                         }
+                        raw(slot, calls, k, at, len);
                     }
                 }
             }

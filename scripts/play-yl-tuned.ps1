@@ -163,6 +163,13 @@ if ($ProbeRays -and -not $RayTracing) {
     $set.VICTORY_AMBIENT_AIR = '1.5'
 }
 if ($RayTracing) { $set.VICTORY_BVH_BUILDER = '1' }
+# (2026-11-29) A submission's refreshes run on the submitting thread instead of on the
+# wide helpers: measured on the same town spot, refreshes came to 13.3 ms a frame here
+# against 19.2 ms wide (38 flushes of 5,059 ranges, the wide path keeping 10,446 and
+# finding 9,020 of them already clean), and the helpers only took the submitting thread's
+# cores (VICTORY_WIDE_THREADS=12 dropped the card to 73% busy). -Extra VICTORY_WIDE_REFRESH=1
+# puts it back.
+$set.VICTORY_WIDE_REFRESH = '0'
 # Renderer port 5: constant buffers handed to the card as raw bytes instead of
 # copied+filled. Needs the raw-CB shader translations, so the cache is keyed on it.
 if ($PortCbv) { $set.VICTORY_PORT_CBV = '1' }
