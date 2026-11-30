@@ -99,10 +99,26 @@ void main(uint3 id : SV_DispatchThreadID, uint gi : SV_GroupIndex) {
                 record[1] = 0;
                 record[2] = 0;
             }
-            asked = record[0];
-            record[1] = min(record[1], 1u);
-            record[2] = min(record[2], 1u);
-            cost = record[0] * record[1] * record[2] * 128u;
+            // A (x, y, z) mesh grid runs as one row of x*y*z groups (the
+            // translated mesh reads its index from `SV_GroupID.x`): flattening
+            // to x alone loses every group but the first slice of the grid
+            // (Marvisak/VIctory#2996). A grid past the ceiling keeps the
+            // bounded fallback.
+            uint x = record[0];
+            uint y = record[1];
+            uint z = record[2];
+            uint flat = 0u;
+            bool whole = y > 0u && z > 0u && x <= 65535u / y && x * y <= 65535u / z;
+            if (whole) {
+                flat = x * y * z;
+            } else if (x <= 65535u) {
+                flat = x;
+            }
+            asked = flat;
+            record[0] = flat;
+            record[1] = 1u;
+            record[2] = 1u;
+            cost = flat * 128u;
         }
         cost *= job.x >> 16;
     }
